@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Canary</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0d0d0f;
+    --surface: #18181c;
+    --surface2: #222228;
+    --border: #2e2e38;
+    --text: #f0f0f4;
+    --muted: #6b6b7e;
+    --gold: #f5c842;
+    --gold-dim: #c99e1a;
+    --danger: #e24b4a;
+    --btn-op: #1e1e26;
+    --btn-num: #1a1a22;
+    --radius: 12px;
+  }
+
+  body {
+    font-family: 'Syne', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 32px 16px 48px;
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 40px;
+  }
+  .logo-icon {
+    width: 36px; height: 36px;
+    background: var(--gold);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; font-weight: 800; color: #0d0d0f;
+  }
+  .logo-text { font-size: 22px; font-weight: 800; letter-spacing: -0.5px; }
+  .logo-text span { color: var(--gold); }
+  .badge-free {
+    font-size: 11px; font-weight: 700;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 3px 8px;
+    border-radius: 20px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+
+  .calc-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 20px;
+    width: 100%;
+    max-width: 340px;
+    box-shadow: 0 32px 64px rgba(0,0,0,0.5);
+  }
+
+  .display {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 20px 12px;
+    margin-bottom: 16px;
+    min-height: 88px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: flex-end;
+    gap: 4px;
+  }
+  .display-expr {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--muted);
+    min-height: 18px;
+    word-break: break-all;
+    text-align: right;
+  }
+  .display-val {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 38px;
+    font-weight: 500;
+    letter-spacing: -1px;
+    color: var(--text);
+    word-break: break-all;
+    text-align: right;
+    line-height: 1;
+  }
+
+  .btn-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+  .btn {
+    height: 58px;
+    border: none;
+    border-radius: 10px;
+    font-family: 'Syne', sans-serif;
+    font-size: 17px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: transform 0.08s, opacity 0.08s;
+    display: flex; align-items: center; justify-content: center;
+    user-select: none;
+  }
+  .btn:active { transform: scale(0.94); opacity: 0.85; }
+  .btn-num  { background: var(--btn-num); color: var(--text); }
+  .btn-op   { background: var(--btn-op);  color: var(--gold); font-size: 20px; }
+  .btn-fn   { background: var(--btn-op);  color: var(--muted); font-size: 14px; }
+  .btn-zero { grid-column: span 2; justify-content: flex-start; padding-left: 22px; }
+  .btn-eq {
+    background: var(--gold);
+    color: #0d0d0f;
+    font-weight: 700;
+    font-size: 24px;
+    position: relative;
+  }
+  .btn-eq::after {
+    content: '⭐';
+    font-size: 9px;
+    position: absolute;
+    top: 7px; right: 8px;
+  }
+
+  .quota {
+    margin-top: 16px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 12px;
+    color: var(--muted);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .quota-top { display: flex; justify-content: space-between; align-items: center; }
+  .quota-bar-track {
+    height: 4px;
+    background: var(--surface2);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .quota-bar-fill {
+    height: 100%;
+    width: 100%;
+    background: var(--danger);
+    border-radius: 2px;
+  }
+  .upgrade-link {
+    color: var(--gold);
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .upgrade-link:hover { text-decoration: underline; }
+
+  /* OVERLAY */
+  .overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(5,5,8,0.85);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    backdrop-filter: blur(4px);
+  }
+  .overlay.show { display: flex; }
+
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    width: 100%;
+    max-width: 480px;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 28px 24px 24px;
+    animation: popIn 0.25s cubic-bezier(0.34,1.56,0.64,1) both;
+  }
+  @keyframes popIn {
+    from { transform: scale(0.88); opacity: 0; }
+    to   { transform: scale(1);    opacity: 1; }
+  }
+
+  .modal-header { text-align: center; margin-bottom: 24px; }
+  .modal-icon {
+    width: 56px; height: 56px;
+    background: rgba(245,200,66,0.12);
+    border: 1px solid rgba(245,200,66,0.3);
+    border-radius: 14px;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 26px;
+    margin-bottom: 14px;
+  }
+  .modal-title { font-size: 22px; font-weight: 800; margin-bottom: 8px; }
+  .modal-sub { font-size: 14px; color: var(--muted); line-height: 1.6; }
+  .modal-sub strong { color: var(--gold); font-weight: 600; }
+
+  .plans { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
+  .plan {
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 16px;
+    cursor: pointer;
+    transition: border-color 0.15s;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .plan:hover { border-color: #3e3e50; }
+  .plan.featured {
+    border-color: var(--gold-dim);
+    background: rgba(245,200,66,0.06);
+  }
+  .plan-left { display: flex; flex-direction: column; gap: 4px; flex: 1; }
+  .plan-name-row { display: flex; align-items: center; gap: 8px; }
+  .plan-name { font-weight: 700; font-size: 15px; }
+  .plan-pill {
+    font-size: 10px; font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 20px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  .pill-popular { background: rgba(245,200,66,0.18); color: var(--gold); }
+  .pill-enterprise { background: rgba(114,114,180,0.2); color: #9898d8; }
+  .plan-features { font-size: 12px; color: var(--muted); line-height: 1.6; }
+  .plan-right { text-align: right; flex-shrink: 0; }
+  .plan-price { font-size: 20px; font-weight: 800; }
+  .plan-price-sub { font-size: 11px; color: var(--muted); }
+  .plan-free-badge {
+    font-size: 12px; font-weight: 600;
+    color: var(--danger);
+  }
+
+  .cta-btn {
+    width: 100%;
+    height: 50px;
+    background: var(--gold);
+    color: #0d0d0f;
+    border: none;
+    border-radius: 12px;
+    font-family: 'Syne', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity 0.15s, transform 0.1s;
+    margin-bottom: 12px;
+  }
+  .cta-btn:hover { opacity: 0.9; }
+  .cta-btn:active { transform: scale(0.98); }
+
+  .dismiss-btn {
+    width: 100%;
+    height: 42px;
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    cursor: pointer;
+    transition: color 0.15s;
+  }
+  .dismiss-btn:hover { color: var(--text); }
+
+  .modal-footer {
+    text-align: center;
+    margin-top: 14px;
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+
+  .testimonial {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-bottom: 16px;
+  }
+  .testimonial-text { font-size: 13px; color: var(--muted); line-height: 1.6; font-style: italic; }
+  .testimonial-author { font-size: 11px; color: var(--muted); margin-top: 6px; }
+  .testimonial-author strong { color: var(--gold); }
+
+  .confirm-modal { text-align: center; padding: 12px 0; }
+  .confirm-icon { font-size: 48px; margin-bottom: 12px; }
+  .confirm-title { font-size: 20px; font-weight: 800; margin-bottom: 8px; }
+  .confirm-sub { font-size: 14px; color: var(--muted); margin-bottom: 20px; line-height: 1.6; }
+  .confirm-price { font-size: 32px; font-weight: 800; color: var(--gold); margin-bottom: 4px; }
+  .confirm-price-sub { font-size: 13px; color: var(--muted); margin-bottom: 20px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-icon">C</div>
+  <div class="logo-text">Canary<span>Pro™</span></div>
+  <div class="badge-free" id="plan-badge">Miễn phí</div>
+</header>
+
+<div class="calc-card">
+  <div class="display">
+    <div class="display-expr" id="expr"></div>
+    <div class="display-val" id="display">0</div>
+  </div>
+
+  <div class="btn-grid">
+    <button class="btn btn-fn" onclick="clearAll()">Xóa</button>
+    <button class="btn btn-fn" onclick="toggleSign()">+/−</button>
+    <button class="btn btn-fn" onclick="percent()">%</button>
+    <button class="btn btn-op" onclick="setOp('/')">÷</button>
+
+    <button class="btn btn-num" onclick="input('7')">7</button>
+    <button class="btn btn-num" onclick="input('8')">8</button>
+    <button class="btn btn-num" onclick="input('9')">9</button>
+    <button class="btn btn-op" onclick="setOp('*')">×</button>
+
+    <button class="btn btn-num" onclick="input('4')">4</button>
+    <button class="btn btn-num" onclick="input('5')">5</button>
+    <button class="btn btn-num" onclick="input('6')">6</button>
+    <button class="btn btn-op" onclick="setOp('-')">−</button>
+
+    <button class="btn btn-num" onclick="input('1')">1</button>
+    <button class="btn btn-num" onclick="input('2')">2</button>
+    <button class="btn btn-num" onclick="input('3')">3</button>
+    <button class="btn btn-op" onclick="setOp('+')">+</button>
+
+    <button class="btn btn-num btn-zero" onclick="input('0')">0</button>
+    <button class="btn btn-num" onclick="inputDot()">.</button>
+    <button class="btn btn-eq" onclick="tryCalculate()">=</button>
+  </div>
+
+  <div class="quota" id="quota-box">
+    <div class="quota-top">
+      <span>Lượt tính miễn phí: <strong style="color:var(--danger)">0 / 0</strong></span>
+      <a class="upgrade-link" onclick="openPaywall()">Nâng cấp →</a>
+    </div>
+    <div class="quota-bar-track"><div class="quota-bar-fill"></div></div>
+    <div style="font-size:11px;">
+      Bạn đã dùng hết lượt tính miễn phí.
+      <a class="upgrade-link" onclick="openPaywall()">Mua Canary Pro™ để tiếp tục.</a>
+    </div>
+  </div>
+</div>
+
+<!-- PAYWALL OVERLAY -->
+<div class="overlay" id="overlay" onclick="handleOverlayClick(event)">
+  <div class="modal" id="modal">
+
+    <!-- PRICING VIEW -->
+    <div id="view-pricing">
+      <div class="modal-header">
+        <div class="modal-icon">⭐</div>
+        <div class="modal-title">Mở khóa Canary Pro™</div>
+        <div class="modal-sub">
+          Bạn vừa bấm nút <strong>=</strong>.<br>
+          Tính năng này chỉ dành cho tài khoản trả phí.<br>
+          <span style="font-size:12px;color:#3e3e50;margin-top:4px;display:block;">Gói Miễn Phí cho phép bạn nhìn vào máy tính. Việc tính toán là tính năng cao cấp.</span>
+        </div>
+      </div>
+
+      <div class="testimonial">
+        <div class="testimonial-text">"Trước khi dùng Canary Pro™, tôi phải dùng ngón tay để cộng số. Giờ thì tôi vẫn vậy, nhưng ít nhất giao diện đẹp hơn."</div>
+        <div class="testimonial-author">— <strong>Cà Ông Giặc</strong>, Trưởng Bộ Môn Toán</div>
+      </div>
+
+      <div class="plans">
+
+        <!-- MIỄN PHÍ -->
+        <div class="plan" onclick="selectPlan('free', this)">
+          <div class="plan-left">
+            <div class="plan-name-row">
+              <div class="plan-name">Miễn Phí</div>
+            </div>
+            <div class="plan-features">
+              ✓ Nhìn vào màn hình &nbsp;✓ Bấm nút số<br>
+              ✗ Tính toán &nbsp;✗ Kết quả &nbsp;✗ Toán học nói chung
+            </div>
+          </div>
+          <div class="plan-right">
+            <div class="plan-free-badge">🔒 Gói hiện tại</div>
+          </div>
+        </div>
+
+        <!-- PRO -->
+        <div class="plan featured" onclick="selectPlan('pro', this)">
+          <div class="plan-left">
+            <div class="plan-name-row">
+              <div class="plan-name">Pro</div>
+              <div class="plan-pill pill-popular">Phổ biến nhất</div>
+            </div>
+            <div class="plan-features">
+              ✓ Mở khóa nút = &nbsp;✓ Phép tính cơ bản<br>
+              ✓ Kết quả theo thời gian thực™<br>
+              ✓ Lưu kết quả trên đám mây<br>
+              ✗ Căn bậc hai &nbsp;✗ Phân số
+            </div>
+          </div>
+          <div class="plan-right">
+            <div class="plan-price">229.000₫</div>
+            <div class="plan-price-sub">/tháng</div>
+          </div>
+        </div>
+
+        <!-- DOANH NGHIỆP NHỎ -->
+        <div class="plan" onclick="selectPlan('business', this)">
+          <div class="plan-left">
+            <div class="plan-name-row">
+              <div class="plan-name">Doanh Nghiệp</div>
+            </div>
+            <div class="plan-features">
+              ✓ Tất cả tính năng Pro<br>
+              ✓ Toán nâng cao (√, %, sin, cos)<br>
+              ✓ Số âm &nbsp;✓ Hỗ trợ ưu tiên<br>
+              ✓ Tính toán có hỗ trợ AI
+            </div>
+          </div>
+          <div class="plan-right">
+            <div class="plan-price">999.000₫</div>
+            <div class="plan-price-sub">/tháng</div>
+          </div>
+        </div>
+
+        <!-- ENTERPRISE -->
+        <div class="plan" onclick="selectPlan('enterprise', this)">
+          <div class="plan-left">
+            <div class="plan-name-row">
+              <div class="plan-name">Enterprise</div>
+              <div class="plan-pill pill-enterprise">Tùy chỉnh</div>
+            </div>
+            <div class="plan-features">
+              ✓ Tất cả tính năng Doanh Nghiệp<br>
+              ✓ Máy chủ tính toán riêng<br>
+              ✓ Kiểm toán kết quả bằng blockchain<br>
+              ✓ SSO &nbsp;✓ Chữ số thập phân tùy chỉnh
+            </div>
+          </div>
+          <div class="plan-right">
+            <div class="plan-price" style="font-size:13px;color:var(--muted);font-weight:500;line-height:1.4;">Liên hệ<br>kinh doanh</div>
+          </div>
+        </div>
+
+      </div>
+
+      <button class="cta-btn" id="cta-btn" onclick="handleCTA()">Dùng thử miễn phí — sau đó 229.000₫/tháng</button>
+      <button class="dismiss-btn" onclick="closePaywall()">Không cảm ơn, tôi ghét toán học</button>
+      <div class="modal-footer">
+        Dùng thử 30 ngày. Hủy bất cứ lúc nào*<br>
+        <span style="font-size:10px;opacity:0.7;">*Việc hủy yêu cầu thông báo bằng văn bản trước 45 ngày, kèm bản sao CMND có công chứng và phải được phê duyệt bởi Đội Ngũ Giữ Chân Khách Hàng Cao Cấp của chúng tôi.</span>
+      </div>
+    </div>
+
+    <!-- CONFIRM VIEW -->
+    <div id="view-confirm" style="display:none;">
+      <div class="confirm-modal">
+        <div class="confirm-icon">🎉</div>
+        <div class="confirm-title">Chào mừng đến Canary Pro™</div>
+        <div class="confirm-sub">
+          Bạn đã bắt đầu dùng thử miễn phí.<br>
+          Tận hưởng nút <strong style="color:var(--gold)">=</strong> trong vòng 30 ngày.
+        </div>
+        <div class="confirm-price">0₫</div>
+        <div class="confirm-price-sub">hôm nay (sau đó 229.000₫/tháng sau khi dùng thử)</div>
+        <button class="cta-btn" onclick="activatePro()" style="max-width:280px;margin:0 auto 16px;">Dùng nút = ngay bây giờ</button>
+        <div style="font-size:11px;color:var(--muted);line-height:1.7;">
+          Bằng cách nhấn vào đây, bạn đồng ý với
+          <a href="#" style="color:var(--gold);">Điều Khoản Dịch Vụ</a>,
+          <a href="#" style="color:var(--gold);">Chính Sách Bảo Mật</a>,
+          <a href="#" style="color:var(--gold);">Chính Sách Cookie</a>,
+          <a href="#" style="color:var(--gold);">Thỏa Thuận Trọng Tài</a>,
+          <a href="#" style="color:var(--gold);">Hướng Dẫn Cộng Đồng Canary Pro™</a>
+          và thừa nhận rằng toán học là một đặc quyền, không phải quyền cơ bản.
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  let current = '0', prev = null, op = null, waiting = false, isPro = false;
+  let selectedPlan = 'pro';
+
+  const ctaLabels = {
+    free: 'Bạn đang dùng gói Miễn Phí (toán học không bao gồm)',
+    pro: 'Dùng thử miễn phí — sau đó 229.000₫/tháng',
+    business: 'Dùng thử miễn phí — sau đó 999.000₫/tháng',
+    enterprise: 'Liên hệ đội ngũ kinh doanh'
+  };
+
+  function updateDisplay() {
+    document.getElementById('display').textContent =
+      current.length > 10 ? parseFloat(current).toPrecision(6) : current;
+  }
+
+  function input(digit) {
+    if (waiting) { current = digit; waiting = false; }
+    else current = current === '0' ? digit : current + digit;
+    if (current.length > 12) current = current.slice(0, 12);
+    updateDisplay(); updateExpr();
+  }
+
+  function inputDot() {
+    if (waiting) { current = '0.'; waiting = false; }
+    else if (!current.includes('.')) current += '.';
+    updateDisplay();
+  }
+
+  function setOp(o) {
+    if (prev !== null && !waiting) {
+      prev = String(applyOp(parseFloat(prev), parseFloat(current), op));
+      current = prev;
+    } else { prev = current; }
+    op = o; waiting = true;
+    updateExpr(); updateDisplay();
+  }
+
+  function applyOp(a, b, o) {
+    if (o === '+') return a + b;
+    if (o === '-') return a - b;
+    if (o === '*') return a * b;
+    if (o === '/') return b === 0 ? 'Lỗi' : a / b;
+  }
+
+  function updateExpr() {
+    const sym = {'+':'+', '-':'−', '*':'×', '/':'÷'};
+    document.getElementById('expr').textContent =
+      (prev !== null && op) ? prev + ' ' + sym[op] : '';
+  }
+
+  function tryCalculate() {
+    if (!isPro) { openPaywall(); return; }
+    calculate();
+  }
+
+  function calculate() {
+    if (prev === null || op === null) return;
+    const sym = {'+':'+', '-':'−', '*':'×', '/':'÷'};
+    const result = applyOp(parseFloat(prev), parseFloat(current), op);
+    document.getElementById('expr').textContent =
+      prev + ' ' + sym[op] + ' ' + current + ' =';
+    current = String(typeof result === 'number' ? parseFloat(result.toFixed(10)) : result);
+    prev = null; op = null; waiting = true;
+    updateDisplay();
+  }
+
+  function clearAll() {
+    current = '0'; prev = null; op = null; waiting = false;
+    document.getElementById('expr').textContent = '';
+    updateDisplay();
+  }
+
+  function toggleSign() {
+    if (current !== '0')
+      current = current.startsWith('-') ? current.slice(1) : '-' + current;
+    updateDisplay();
+  }
+
+  function percent() {
+    current = String(parseFloat(current) / 100);
+    updateDisplay();
+  }
+
+  function openPaywall() {
+    document.getElementById('view-pricing').style.display = '';
+    document.getElementById('view-confirm').style.display = 'none';
+    document.getElementById('overlay').classList.add('show');
+  }
+
+  function closePaywall() {
+    document.getElementById('overlay').classList.remove('show');
+  }
+
+  function handleOverlayClick(e) {
+    if (e.target === document.getElementById('overlay')) closePaywall();
+  }
+
+  function selectPlan(plan, el) {
+    selectedPlan = plan;
+    document.querySelectorAll('.plan').forEach(p => p.style.outline = 'none');
+    if (el) el.style.outline = '2px solid var(--gold)';
+    document.getElementById('cta-btn').textContent = ctaLabels[plan];
+  }
+
+  function handleCTA() {
+    if (selectedPlan === 'free') return;
+    if (selectedPlan === 'enterprise') {
+      document.getElementById('cta-btn').textContent =
+        'Nhân viên kinh doanh sẽ liên hệ bạn... vào một lúc nào đó.';
+      return;
+    }
+    document.getElementById('view-pricing').style.display = 'none';
+    document.getElementById('view-confirm').style.display = '';
+  }
+
+  function activatePro() {
+    isPro = true;
+    closePaywall();
+    calculate();
+    const badge = document.getElementById('plan-badge');
+    badge.textContent = 'PRO';
+    badge.style.cssText = 'background:rgba(245,200,66,0.15);border:1px solid rgba(245,200,66,0.4);color:#f5c842;font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px;letter-spacing:0.5px;text-transform:uppercase;';
+    document.getElementById('quota-box').innerHTML =
+      '<div style="color:#6b6b7e;font-size:12px;text-align:center;">✓ MáyTínhPro™ — Tính toán không giới hạn</div>';
+  }
+</script>
+</body>
+</html>
